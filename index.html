@@ -1,0 +1,243 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0" />
+  <title>مولد فواتير - نسخة موبايل</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root{
+      --accent:#2E86AB;
+      --muted:#6c757d;
+      font-family: 'Cairo', system-ui, sans-serif;
+    }
+    body{margin:0;background:#fff}
+    .app{max-width:720px;margin:0 auto;padding:12px}
+
+    header{display:flex;align-items:center;justify-content:space-between}
+    header h1{font-size:18px;margin:0;color:var(--accent)}
+    header p{margin:0;color:var(--muted);font-size:12px}
+
+    .card{background:white;border-radius:12px;padding:12px;margin-top:12px;box-shadow:0 4px 20px rgba(0,0,0,0.04)}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#222}
+    input, textarea, select{
+      width:100%;padding:8px;border-radius:8px;border:1px solid #e6e6e6;font-size:14px;box-sizing:border-box
+    }
+    .row{display:flex;gap:8px}
+    .row .col{flex:1}
+    .btn{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+    .btn.secondary{background:#FFC107;color:#111}
+
+    #invoicePreview{direction:rtl;}
+    .inv-company{font-size:18px;font-weight:700;color:var(--accent);text-align:center}
+    .inv-meta{font-size:12px;color:var(--muted);text-align:center}
+    .inv-table{width:100%;border-collapse:collapse;margin-top:10px}
+    .inv-table th, .inv-table td{border:1px solid #ddd;padding:8px;font-size:13px;text-align:center}
+    .inv-table th{background:var(--accent);color:#fff}
+    .inv-totals{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+    footer.small{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>مولد فواتير - موبايل</h1>
+        <p class="small">إنشئ فاتورة PDF جاهزة</p>
+      </div>
+      <div>
+        <button id="downloadBtn" class="btn">حفظ PDF</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <strong>بيانات الشركة</strong>
+      <label>اسم الشركة</label>
+      <input id="companyName" type="text" value="مزايا ستيل لتشكيل المعادن">
+      <label>العنوان</label>
+      <input id="companyAddress" type="text" value="بلقاس دقهليه">
+      <label>الهاتف</label>
+      <input id="companyPhone" type="text" value="01013265168">
+    </div>
+
+    <div class="card">
+      <strong>بيانات العميل</strong>
+      <label>الاسم</label>
+      <input id="customerName" type="text" value="عميل تجريبي">
+      <label>الهاتف</label>
+      <input id="customerPhone" type="text" value="0501234567">
+      <label>العنوان</label>
+      <input id="customerAddress" type="text" value="الرياض">
+    </div>
+
+    <div class="card">
+      <strong>تفاصيل الطلب</strong>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>المساحة (م²)</label>
+          <input id="area" type="number" step="0.0001" value="0">
+        </div>
+        <div class="col">
+          <label>السمك (مم)</label>
+          <input id="thickness" type="number" step="0.1" value="1">
+        </div>
+        <div class="col">
+          <label>الوزن (كجم)</label>
+          <input id="weight" type="number" step="0.01" value="0" readonly>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>عدد القطع</label>
+          <input id="pieces" type="number" step="1" value="1">
+        </div>
+        <div class="col">
+          <label>طريقة الحساب</label>
+          <select id="calcMethod">
+            <option value="kg">بالكيلو</option>
+            <option value="sqm">بالمتر المربع</option>
+            <option value="pcs">بالقطعة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>سعر الوحدة (جنيه)</label>
+          <input id="unitPrice" type="number" step="0.01" value="50">
+        </div>
+        <div class="col">
+          <label>المدفوع (جنيه)</label>
+          <input id="paid" type="number" step="0.01" value="0">
+        </div>
+      </div>
+
+      <label style="margin-top:8px">ملاحظات</label>
+      <textarea id="notes" rows="2"></textarea>
+
+      <div style="margin-top:10px">
+        <button id="previewBtn" class="btn">عرض الفاتورة</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:40px">
+      <div id="invoicePreview">
+        <div id="invoiceContent"></div>
+      </div>
+    </div>
+
+    <footer class="small">ملف الفاتورة جاهز للتحميل</footer>
+  </div>
+
+  <script>
+    function fmt(num, decimals=2){ return Number(num || 0).toFixed(decimals); }
+
+    function buildInvoiceHTML(data){
+      let total=0;
+      if(data.calcMethod==='kg') total=data.unitPrice*data.weight;
+      else if(data.calcMethod==='sqm') total=data.unitPrice*data.area;
+      else if(data.calcMethod==='pcs') total=data.unitPrice*data.pieces;
+      const remaining=total-data.paid;
+
+      return `
+        <div style="padding:10px;background:white;border-radius:8px">
+          <div class="inv-company">${data.companyName}</div>
+          <div class="inv-meta">${data.companyAddress} • ${data.companyPhone}</div>
+          <hr />
+          <div><strong>فاتورة</strong> • كود: ${data.invoiceId} • التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
+          <div style="margin-top:8px"><strong>بيانات العميل</strong><div>${data.customerName} • ${data.customerPhone}</div><div>${data.customerAddress}</div></div>
+          <table class="inv-table" style="margin-top:8px">
+            <tr><th>البيان</th><th>القيمة</th></tr>
+            <tr><td>المساحة</td><td>${fmt(data.area,4)} م²</td></tr>
+            <tr><td>السمك</td><td>${fmt(data.thickness,1)} مم</td></tr>
+            <tr><td>الوزن</td><td>${fmt(data.weight,2)} كجم</td></tr>
+            <tr><td>عدد القطع</td><td>${fmt(data.pieces,0)} قطعة</td></tr>
+            <tr><td>طريقة الحساب</td><td>${data.calcMethod}</td></tr>
+            <tr><td>سعر الوحدة</td><td>${fmt(data.unitPrice)} جنيه</td></tr>
+          </table>
+          <div class="inv-totals">
+            <div>الإجمالي: ${fmt(total)} جنيه</div>
+            <div>المدفوع: ${fmt(data.paid)} جنيه</div>
+            <div>المتبقي: ${fmt(remaining)} جنيه</div>
+          </div>
+          ${data.notes ? `<div>ملاحظات: ${data.notes}</div>` : ''}
+          <div style="margin-top:10px;text-align:center">
+            <div id="qrcode"></div>
+            <p style="font-size:11px;color:#666">امسح الكود للتواصل عبر واتساب</p>
+          </div>
+        </div>`;
+    }
+
+    function readForm(){
+      const area=Number(document.getElementById('area').value) || 0;
+      const thickness=Number(document.getElementById('thickness').value) || 1;
+      const weight=area*8*thickness; // المساحة × 8 × السمك
+      document.getElementById('weight').value=fmt(weight,2);
+      return {
+        companyName: document.getElementById('companyName').value,
+        companyAddress: document.getElementById('companyAddress').value,
+        companyPhone: document.getElementById('companyPhone').value,
+        customerName: document.getElementById('customerName').value,
+        customerPhone: document.getElementById('customerPhone').value,
+        customerAddress: document.getElementById('customerAddress').value,
+        area: area,
+        thickness: thickness,
+        weight: weight,
+        pieces: Number(document.getElementById('pieces').value) || 0,
+        calcMethod: document.getElementById('calcMethod').value,
+        unitPrice: Number(document.getElementById('unitPrice').value) || 0,
+        paid: Number(document.getElementById('paid').value) || 0,
+        notes: document.getElementById('notes').value,
+        invoiceId: 'INV-'+Date.now().toString().slice(-6)
+      };
+    }
+
+    function renderPreview(){
+      const data=readForm();
+      document.getElementById('invoiceContent').innerHTML=buildInvoiceHTML(data);
+
+      // إنشاء QR Code
+      const qrContainer = document.getElementById('qrcode');
+      if(qrContainer){
+        qrContainer.innerHTML = "";
+        let msg = `مرحباً، بخصوص الفاتورة ${data.invoiceId} المبلغ المتبقي ${fmt((data.unitPrice* (data.calcMethod==='kg'?data.weight:data.calcMethod==='sqm'?data.area:data.pieces))-data.paid)} جنيه`;
+        new QRCode(qrContainer, {
+          text: "https://wa.me/201013265168?text=" + encodeURIComponent(msg),
+          width: 100,
+          height: 100
+        });
+      }
+    }
+
+    document.getElementById('previewBtn').addEventListener('click', renderPreview);
+    renderPreview();
+
+    document.getElementById('downloadBtn').addEventListener('click', async()=>{
+      const data = readForm();
+      renderPreview();
+      const element = document.getElementById('invoicePreview');
+      if(element && element.innerHTML.trim()!==''){
+        setTimeout(()=>{
+          const opt = {
+            margin: 0.5,
+            filename: `${data.invoiceId}.pdf`,
+            image: {type:'jpeg', quality:0.98},
+            html2canvas: {scale:2, useCORS:true},
+            jsPDF: {unit:'cm', format:'a4', orientation:'portrait'}
+          };
+          html2pdf().set(opt).from(element).save();
+        }, 300);
+      }
+    });
+
+    document.getElementById('area').addEventListener('input', renderPreview);
+    document.getElementById('thickness').addEventListener('input', renderPreview);
+  </script>
+</body>
+</html>
